@@ -3077,49 +3077,78 @@ button.crumbs__item:hover {
   letter-spacing: 0.04em;
 }
 
-.loader__node,
-.loader__link {
+/* ロゴ（components/LogoMark.tsx）。黒は文字色、色は配色の変数 */
+.mark {
+  flex: none;
+}
+
+.mark__ring,
+.mark__link {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+
+.mark__ring {
+  stroke-width: 22;
+}
+
+.mark__link {
+  stroke-width: 11;
+}
+
+.mark__link--hub {
+  stroke: var(--accent);
+  stroke-width: 14;
+}
+
+.mark--bold .mark__ring {
+  stroke-width: 34;
+}
+
+.mark--bold .mark__link {
+  stroke-width: 20;
+}
+
+.mark--bold .mark__link--hub {
+  stroke-width: 24;
+}
+
+.mark__node--hub {
+  fill: var(--accent);
+}
+
+.mark__node--ink {
+  fill: var(--ink);
+}
+
+.mark__node--va {
+  fill: var(--va);
+}
+
+.mark__node--wk {
+  fill: var(--wk);
+}
+
+/* 読み込み中: 輪 → 中心 → 線 → 点 → 牡丹の線の順に現れ、まとめて消える（1 周 = dur-scene × 3.5） */
+.mark--animated * {
   animation-duration: calc(var(--dur-scene) * 3.5);
   animation-iteration-count: infinite;
   animation-timing-function: var(--ease-enter);
   animation-fill-mode: backwards;
+  animation-delay: calc(var(--dur-scene) * 0.2 * var(--i, 0));
 }
 
-.loader__node {
+.mark--animated .mark__node {
   transform-box: fill-box;
   transform-origin: center;
   animation-name: loader-pop;
 }
 
-.loader__node--1 {
-  fill: var(--va);
-}
-
-.loader__node--2 {
-  fill: var(--ch);
-  animation-delay: calc(var(--dur-scene) * 0.7);
-}
-
-.loader__node--3 {
-  fill: var(--wk);
-  animation-delay: calc(var(--dur-scene) * 1.4);
-}
-
-.loader__link {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-linecap: round;
+.mark--animated .mark__ring,
+.mark--animated .mark__link {
   stroke-dasharray: 1;
   animation-name: loader-draw;
-}
-
-.loader__link--1 {
-  animation-delay: calc(var(--dur-scene) * 0.35);
-}
-
-.loader__link--2 {
-  animation-delay: calc(var(--dur-scene) * 1.05);
 }
 
 @keyframes loader-pop {
@@ -3159,8 +3188,7 @@ button.crumbs__item:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loader__node,
-  .loader__link {
-    animation: none;
+  .mark--animated * {
+    animation-name: none;
   }
 }

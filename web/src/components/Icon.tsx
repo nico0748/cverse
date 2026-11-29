@@ -39,14 +39,4 @@ export function Icon({ name, size = 16, filled = false }: { name: IconName; size
   );
 }
 
-/** ロゴの印。丸（声優）・角丸（キャラ）・四角（作品）が線でつながっている。 */
-export function LogoMark({ size = 26 }: { size?: number }) {
-  return (
-    <svg className="logo-mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <path d="M10 9.5L21 16M21 16L11 23.5" stroke="var(--ink-3)" strokeWidth="1.5" fill="none" />
-      <circle cx="8.5" cy="8.5" r="6" fill="var(--va)" />
-      <rect x="16" y="11" width="11" height="11" rx="3.6" fill="var(--ch)" />
-      <rect x="4" y="19.5" width="9.5" height="9.5" rx="1" fill="var(--wk)" />
-    </svg>
-  );
-}
+export { LogoMark } from "./LogoMark";

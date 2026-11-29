@@ -467,7 +467,7 @@ export function App() {
             goHome();
           }}
         >
-          <LogoMark />
+          <LogoMark size={28} />
           <span className="brand__name">CVerse</span>
         </a>
         {!atHome && !inGame && (
