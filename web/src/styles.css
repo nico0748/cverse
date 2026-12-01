@@ -1310,6 +1310,10 @@ button.crumbs__item:hover {
   text-wrap: balance;
 }
 
+.detail h1.detail__name--long {
+  font-size: var(--fs-xl);
+}
+
 .detail__reading,
 .detail__en {
   color: var(--ink-2);
@@ -1834,6 +1838,8 @@ button.crumbs__item:hover {
 
 .home__lead {
   max-width: 34em;
+  word-break: auto-phrase;
+  text-wrap: pretty;
   margin: 16px 0 22px;
   color: var(--ink-2);
 }
@@ -1860,6 +1866,7 @@ button.crumbs__item:hover {
 
 .home__note {
   margin: -6px 0 12px;
+  word-break: auto-phrase;
   color: var(--ink-2);
   font-size: var(--fs-s);
 }
@@ -2999,5 +3006,189 @@ button.crumbs__item:hover {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* まとめた作品（シーズン）は数だけ見せ、押すと一覧を開く */
+.detail__parts summary {
+  cursor: pointer;
+  color: var(--ink);
+  list-style: none;
+}
+
+.detail__parts summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail__parts summary::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 2px 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  transition: rotate var(--dur-fast) var(--ease-move);
+}
+
+.detail__parts[open] summary::after {
+  rotate: 225deg;
+  margin-bottom: -1px;
+}
+
+.detail__parts summary:hover {
+  color: var(--accent-ink);
+}
+
+.detail__parts ul {
+  margin: 4px 0 2px;
+  padding-left: 1.1em;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  list-style: disc;
+}
+
+/* ---- 読み込み中の印（index.html の起動時の表示と同じ形と拍） ----
+   繰り返し動くのはこれだけ。読み込みが終われば消える。動きを減らす設定では止めて、形だけ見せる */
+.loader {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+  animation: fade-in var(--dur-fast) linear var(--dur-slow) both;
+}
+
+.stage .loader {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  align-content: center;
+  pointer-events: none;
+}
+
+.app--home .stage .loader {
+  left: min(600px, 50%);
+}
+
+.loader__text {
+  font-size: var(--fs-s);
+  letter-spacing: 0.04em;
+}
+
+/* ロゴ（components/LogoMark.tsx）。黒は文字色、色は配色の変数 */
+.mark {
+  flex: none;
+}
+
+.mark__ring,
+.mark__link {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+
+.mark__ring {
+  stroke-width: 22;
+}
+
+.mark__link {
+  stroke-width: 11;
+}
+
+.mark__link--hub {
+  stroke: var(--accent);
+  stroke-width: 14;
+}
+
+.mark--bold .mark__ring {
+  stroke-width: 34;
+}
+
+.mark--bold .mark__link {
+  stroke-width: 20;
+}
+
+.mark--bold .mark__link--hub {
+  stroke-width: 24;
+}
+
+.mark__node--hub {
+  fill: var(--accent);
+}
+
+.mark__node--ink {
+  fill: var(--ink);
+}
+
+.mark__node--va {
+  fill: var(--va);
+}
+
+.mark__node--wk {
+  fill: var(--wk);
+}
+
+/* 読み込み中: 輪 → 中心 → 線 → 点 → 牡丹の線の順に現れ、まとめて消える（1 周 = dur-scene × 3.5） */
+.mark--animated * {
+  animation-duration: calc(var(--dur-scene) * 3.5);
+  animation-iteration-count: infinite;
+  animation-timing-function: var(--ease-enter);
+  animation-fill-mode: backwards;
+  animation-delay: calc(var(--dur-scene) * 0.2 * var(--i, 0));
+}
+
+.mark--animated .mark__node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: loader-pop;
+}
+
+.mark--animated .mark__ring,
+.mark--animated .mark__link {
+  stroke-dasharray: 1;
+  animation-name: loader-draw;
+}
+
+@keyframes loader-pop {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  14% {
+    opacity: 1;
+    scale: 1;
+  }
+  78% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@keyframes loader-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  14% {
+    stroke-dashoffset: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark--animated * {
+    animation-name: none;
   }
 }
