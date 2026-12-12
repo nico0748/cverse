@@ -43,7 +43,8 @@ npm run dev      # http://localhost:5173
 実データを取り直す・広げるときは、リポジトリの直下で次の 5 つを順に実行する。
 
 ```sh
-node scripts/fetch-anilist.mjs --works 300 --cast-pages 2 --va-pages 1 --refresh   # アニメ（AniList）
+node scripts/fetch-anilist.mjs --works 800 --cast-pages 2 --va-pages 1 --va-min-favourites 1 \
+  --seasons 2014-2026 --season-works 25 --genre-works 60 --tag-works 40 --decade-works 50 --refresh   # アニメ（AniList）
 node scripts/fix-anilist-home-works.mjs                                             # 抜けた主役を足し、端役だけのキャラを本来の作品につなぐ（AniList）
 node scripts/check-main-cast.mjs                                                    # 主役が抜けた作品が残っていないか確かめる（抜けがあれば終了コード 1）
 node scripts/fetch-wikipedia-games.mjs                                              # 主要ゲーム（日本語版 Wikipedia）
@@ -55,9 +56,14 @@ node scripts/enrich-wikidata.mjs                                                
 python3 scripts/guess_readings.py                                                   # まだ読みの無い作品に推定の読み（pip install pykakasi）
 ```
 
-AniList は 2 秒おきに呼ぶので、声優ごとの出演作まで取ると 1 時間半ほどかかる（`--va-pages 0` なら 10 分ほど）。
-`--works` は人気順に集めるアニメの本数（シーズン違いと劇場版は 1 本に数える）、`--va-pages` は集まった声優それぞれの出演作を
-人気順に何ページ（1 ページ 25 作品）足すか。声優は増やさず、その声優のキャラだけを足す。
+AniList は 1 分 30 回までで、別名でまとめた問い合わせも別名 1 つを 1 回と数えるらしい（まとめても速くならない）。
+上の設定だと、fetch-anilist が 3 時間ほど、fix-anilist-home-works が 3 時間ほどかかる（応答は `scripts/.cache/` に残るので、止まっても続きから）。
+`--works` は人気順に集めるアニメの本数（シーズン違いと劇場版は 1 本に数える）。人気順だけだと最近の作品や、昔の作品・子ども向け・ロボット・
+特撮などが薄くなるので、`--seasons` の各季節の人気上位 `--season-works` 本、ジャンルごと（`--genre-works`）・タグごと（`--tag-works`。子ども向け・
+アイドル・スーパーロボット・特撮・時代もの・料理・カードゲームなど）・1960〜2000 年代の年代ごと（`--decade-works`）の人気上位、
+AniList では人気が低く出る国民的な長寿アニメ（ドラえもん・サザエさんなど、スクリプトの `PICKS`）も、同じように配役をまとめて取る。
+`--va-pages` は集まった声優それぞれの出演作を人気順に何ページ（1 ページ 25 作品）足すか。声優は増やさず、その声優のキャラだけを足す。
+お気に入りが `--va-min-favourites` 未満の声優（端役が中心）は省く。
 `scripts/fix-anilist-home-works.mjs` は、登場がすべて端役（BACKGROUND）のキャラを AniList のキャラのページで照合し、
 収集済みの声優が演じている本来の作品への登場を足す（例: エロマンガ先生のカメオにだけつながっていた五更瑠璃を俺の妹がこんなに可愛いわけがないへ）。
 人気上位に入らない作品は声優の出演作から足すので、主役でも登場が抜けることがあるため。あわせて、声の無い登場と、
@@ -67,7 +73,9 @@ AniList は 2 秒おきに呼ぶので、声優ごとの出演作まで取ると
 （`--fixed-voice-actors` で声優を増やさない）。`scripts/check-main-cast.mjs` は同じ配役の一覧（キャッシュを使い回す）と収集データを
 照らし、AniList で声の付いた主役が、収集データでその作品の主役として登場していなければ作品ごとに並べる。
 お気に入りが `--min-favourites`（既定 1）未満のキャラは照合しない。1,300 人ほどで 50 分ほどかかる。
-ゲームは `scripts/fetch-wikipedia-games.mjs` の `GAMES` に並べた作品の記事から、キャラと声優の対応を読む。
+ゲームは `scripts/fetch-wikipedia-games.mjs` の `GAMES` に並べた作品の記事から、キャラと声優の対応を読む（新しく足すときは
+`node scripts/fetch-wikipedia-games.mjs --check 記事名…` で、記事から何人読めるかを先に確かめる。データは書き換えない）。
+足したゲームは `scripts/fetch-bangumi-game-images.mjs` の `GAMES` にも Bangumi の作品 ID を書く。
 アニメのあとに実行すること（アニメ版の同じキャラにまとめ、声優も名前でアニメ側に寄せる）。
 Wikipedia 由来の作品と声優には画像が無いので、`scripts/fetch-wikidata-images.mjs` が Wikidata のロゴ（P154）・画像（P18）から、
 Commons で再利用できるライセンスのものだけを足す。対象は ID が `:wp-` で画像の無い行だけで、それ以外の行には触らない。

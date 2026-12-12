@@ -63,8 +63,10 @@ const call = (query, variables) => callApi(query, variables, { refresh: REFRESH 
 
 const ROLE_RANK = { MAIN: 3, SUPPORTING: 2, BACKGROUND: 1 };
 
-const CHARACTER_QUERY = `query ($id: Int) {
-  Character(id: $id) {
+/** キャラの出演作（各作品の声優）を、キャラごとに別名を付けて 1 回の問い合わせにまとめる。 */
+const CHARACTER_QUERY = (ids) => `{${ids
+  .map(
+    (id) => `c${id}: Character(id: ${id}) {
     media(type: ANIME, sort: POPULARITY_DESC, perPage: 25) {
       edges {
         characterRole
@@ -72,8 +74,11 @@ const CHARACTER_QUERY = `query ($id: Int) {
         node { id }
       }
     }
-  }
-}`;
+  }`,
+  )
+  .join("\n")}}`;
+const CHARACTER_BATCH = 20;
+const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
 const load = async (name) => JSON.parse(await readFile(join(OUT, name), "utf8"));
 const characters = await load("characters.json");
@@ -260,22 +265,30 @@ const targets = characters.filter((c) => {
   const anime = [...(roles.get(c.id) ?? [])].filter(([w]) => isAnime(w));
   return anime.length > 0 && anime.every(([, r]) => r === "BACKGROUND");
 });
-console.log(`登場がすべて端役のキャラ（お気に入り ${MIN_FAVOURITES} 以上）${targets.length} 人の出演作を取得します（約 ${Math.ceil((targets.length * 2.2) / 60)} 分）`);
+console.log(
+  `登場がすべて端役のキャラ（お気に入り ${MIN_FAVOURITES} 以上）${targets.length} 人の出演作を取得します（約 ${Math.ceil(((targets.length / CHARACTER_BATCH) * 2.2) / 60)} 分）`,
+);
 
 /** キャラ → AniList の作品 ID → { role, vas: AniList の声優 ID } */
 const fetched = new Map();
-let done = 0;
-for (const c of targets) {
-  const data = await call(CHARACTER_QUERY, { id: c.anilistId });
-  const edges = data?.Character?.media?.edges ?? [];
-  const byMedia = new Map();
-  for (const e of edges) {
-    const m = e.node;
-    if (!m?.id) continue;
-    byMedia.set(m.id, { role: e.characterRole, vas: (e.voiceActors ?? []).map((v) => v.id), media: m });
+for (const [i, batch] of chunk(targets, CHARACTER_BATCH).entries()) {
+  // まとめた中に消えたキャラが 1 人でもいると、問い合わせ全体が 404 になる。そのときは 1 人ずつ取り直す。
+  let data = await call(CHARACTER_QUERY(batch.map((c) => c.anilistId)), {});
+  if (!data) {
+    data = {};
+    for (const c of batch) Object.assign(data, (await call(CHARACTER_QUERY([c.anilistId]), {})) ?? {});
   }
-  fetched.set(c.id, byMedia);
-  if (++done % 100 === 0) console.log(`  ${done} / ${targets.length}`);
+  for (const c of batch) {
+    const edges = data[`c${c.anilistId}`]?.media?.edges ?? [];
+    const byMedia = new Map();
+    for (const e of edges) {
+      const m = e.node;
+      if (!m?.id) continue;
+      byMedia.set(m.id, { role: e.characterRole, vas: (e.voiceActors ?? []).map((v) => v.id), media: m });
+    }
+    fetched.set(c.id, byMedia);
+  }
+  if ((i + 1) % 25 === 0) console.log(`  ${Math.min((i + 1) * CHARACTER_BATCH, targets.length)} / ${targets.length}`);
 }
 
 // 登場と配役を直す。

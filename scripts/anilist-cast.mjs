@@ -62,7 +62,7 @@ export async function call(query, variables, { refresh = false } = {}) {
   throw new Error("AniList から取得できませんでした");
 }
 
-const PERSON = "id name { native full first last alternative } image { large } favourites siteUrl";
+export const PERSON = "id name { native full first last alternative } image { large } favourites siteUrl";
 /** 配役の 1 ページ目（主役が先、次にお気に入り順で 25 人）を、作品ごとに別名を付けて 1 回の問い合わせにまとめる。 */
 const FIRST_CAST_QUERY = (ids) => `{${ids
   .map(
@@ -76,16 +76,42 @@ const FIRST_CAST_QUERY = (ids) => `{${ids
 // 1 回の問い合わせの複雑さの上限（500）に収まる本数。声優の詳細まで取ると 1 作品あたり約 31。
 const BATCH = 15;
 
+/** 作品ごとの配役 1 ページ目を置く場所。fetch-anilist.mjs が一覧で取った作品の分もここに置くので、取り直さずに済む。 */
+const FIRST_CAST_DIR = join(CACHE, "cast1");
+
+/** 作品 1 本の配役 1 ページ目（edges）を置く。edges は FIRST_CAST_QUERY と同じ形（role・node・voiceActorRoles）。 */
+export async function saveFirstCastPage(mediaId, edges) {
+  await mkdir(FIRST_CAST_DIR, { recursive: true });
+  await writeFile(join(FIRST_CAST_DIR, `${mediaId}.json`), JSON.stringify(edges));
+}
+
 /** 作品（AniList の ID）ごとの配役 1 ページ目の edges。 */
 export async function fetchFirstCastPages(mediaIds, { refresh = false, log = console.log } = {}) {
   const ids = [...new Set(mediaIds)].sort((a, b) => a - b);
-  log(`作品 ${ids.length} 本の配役の 1 ページ目を取得します（キャッシュが無ければ約 ${Math.ceil(((ids.length / BATCH) * 2.2) / 60)} 分）`);
   const result = new Map();
-  for (let i = 0; i < ids.length; i += BATCH) {
-    const batch = ids.slice(i, i + BATCH);
+  const missing = [];
+  for (const id of ids) {
+    if (!refresh) {
+      try {
+        result.set(id, JSON.parse(await readFile(join(FIRST_CAST_DIR, `${id}.json`), "utf8")));
+        continue;
+      } catch {
+        // 置いていなければ取りに行く。
+      }
+    }
+    missing.push(id);
+  }
+  // AniList は別名 1 つを 1 回の呼び出しとして数えるらしく、まとめても 1 分 30 本ほどしか取れない。
+  log(`作品 ${ids.length} 本の配役の 1 ページ目のうち ${missing.length} 本を取得します（約 ${Math.ceil(missing.length / 30)} 分）`);
+  for (let i = 0; i < missing.length; i += BATCH) {
+    const batch = missing.slice(i, i + BATCH);
     const data = await call(FIRST_CAST_QUERY(batch), {}, { refresh });
-    for (const id of batch) result.set(id, data?.[`m${id}`]?.characters?.edges ?? []);
-    if ((i / BATCH + 1) % 50 === 0) log(`  ${Math.min(i + BATCH, ids.length)} / ${ids.length}`);
+    for (const id of batch) {
+      const edges = data?.[`m${id}`]?.characters?.edges ?? [];
+      result.set(id, edges);
+      if (data) await saveFirstCastPage(id, edges);
+    }
+    if ((i / BATCH + 1) % 50 === 0) log(`  ${Math.min(i + BATCH, missing.length)} / ${missing.length}`);
   }
   return result;
 }
