@@ -266,7 +266,7 @@ const targets = characters.filter((c) => {
   return anime.length > 0 && anime.every(([, r]) => r === "BACKGROUND");
 });
 console.log(
-  `登場がすべて端役のキャラ（お気に入り ${MIN_FAVOURITES} 以上）${targets.length} 人の出演作を取得します（約 ${Math.ceil(((targets.length / CHARACTER_BATCH) * 2.2) / 60)} 分）`,
+  `登場がすべて端役のキャラ（お気に入り ${MIN_FAVOURITES} 以上）${targets.length} 人の出演作を取得します（約 ${Math.ceil(targets.length / 30)} 分。まとめた 1 人ずつが 1 回に数えられ、1 分に 30 回まで）`,
 );
 
 /** キャラ → AniList の作品 ID → { role, vas: AniList の声優 ID } */

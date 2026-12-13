@@ -198,6 +198,28 @@ const KANA = /^[ぁ-ゖー・\s　]+$/;
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 /** 見出しの名前から、名前と読みを取り出す。「七神 リン（なながみ リン）」→ 七神 リン / なながみりん */
+/** かっこの外にある区切りだけで分ける（「島原 エレナ（しまばら えれな / Elena）」のかっこの中の / では分けない）。 */
+function splitOutsideParens(text, separator) {
+  // かっこの中を伏せた同じ長さの文字列で区切りを探す（UTF-16 の位置をそろえるため 1 単位ずつ）。
+  let depth = 0;
+  let masked = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "（" || ch === "(") depth++;
+    masked += depth > 0 ? "\u0000" : ch;
+    if ((ch === "）" || ch === ")") && depth > 0) depth--;
+  }
+  const parts = [];
+  let from = 0;
+  const re = new RegExp(separator.source, "g");
+  for (const m of masked.matchAll(re)) {
+    parts.push(text.slice(from, m.index));
+    from = m.index + m[0].length;
+  }
+  parts.push(text.slice(from));
+  return parts.map((x) => x.trim()).filter(Boolean);
+}
+
 export function splitName(raw) {
   const rubyReading = delink(raw).match(/\{\{\s*(?:ruby|読み仮名|読み仮名_ruby不使用)\s*\|[^{}|]*\|([^{}|]*)\}\}/i)?.[1];
   // 「ジン＝キサラギ「JIN KISARAGI」☆」の英字表記と記号は名前ではない。
@@ -207,18 +229,51 @@ export function splitName(raw) {
     .replace(/[☆★]/g, "")
     .trim()
     .replace(/^「([^「」]+)」$/, "$1");
+  // 「名前 / 別名」「名前 - 説明」の後ろはふつう名前ではない。ただし「{{Anchors|坂本竜司}} スカル / 坂本 竜司（さかもと りゅうじ）」の
+  // ように、コードネームが先に来て記事の目印（Anchors）が本名を指すときは、その名前を使う。
+  // （「コッコロ / 棗 こころ」のように前の名前で呼ばれるキャラも多いので、目印が無ければ前の名前のまま。）
+  const PAREN = /^(.*?)\s*[（(]([^）)]*)[）)]\s*$/;
+  const squash = (x) => x.replace(PAREN, "$1").replace(/[\s　・=＝]/g, "");
+  const parts = splitOutsideParens(text, /\s[\/／]\s*|\s*[\/／]\s/);
+  const anchors = [...String(raw).matchAll(/\{\{\s*Anchors?\s*\|([^{}]*)\}\}/gi)].flatMap((m) => m[1].split("|").map(squash));
+  const pick = Math.max(0, parts.findIndex((x) => anchors.includes(squash(x))));
+  text = (parts[pick] ?? text).split(/\s[-‐－–]\s/)[0].trim();
+  // かっこの読みは、そのすぐ前の名前のもの。
   let reading;
-  const paren = text.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);
+  const paren = text.match(PAREN);
   if (paren) {
     text = paren[1].trim();
     const inside = paren[2].trim();
     if (KANA.test(toHira(inside))) reading = toHira(inside).replace(/[\s　・]/g, "");
   }
-  // 「名前 / 別名」「名前 - 説明」の後ろは名前ではない。
-  text = text.split(/\s[\/／]\s*|\s*[\/／]\s|\s[-‐－–]\s/)[0].trim();
   if (!reading && rubyReading && KANA.test(toHira(rubyReading))) reading = toHira(rubyReading).replace(/[\s　・]/g, "");
   if (!reading && KANA.test(toHira(text))) reading = toHira(text).replace(/[\s　・]/g, "");
   return { name: text, reading };
+}
+
+/** 脚注のテンプレート（{{efn2|…『[[衛宮さんちの今日のごはん]]』…}} など）を中身ごと外す。入れ子のテンプレートも数える。 */
+const FOOTNOTE = /^\{\{\s*(?:efn2?|efn-[a-z]+|refnest|notetag|注釈|sfn|要出典|要検証|要ページ番号)\s*[|}]/i;
+export function withoutFootnotes(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text.startsWith("{{", i) && FOOTNOTE.test(text.slice(i, i + 40))) {
+      let depth = 0;
+      let j = i;
+      for (; j < text.length; j++) {
+        if (text.startsWith("{{", j)) depth++, j++;
+        else if (text.startsWith("}}", j)) {
+          depth--;
+          j++;
+          if (depth === 0) break;
+        }
+      }
+      i = j + 1;
+      continue;
+    }
+    out += text[i++];
+  }
+  return out;
 }
 
 const NOT_A_NAME = /^(なし|不明|未定|非公開|\?+|？+|-|—|―|ー|N\/A|無し)$/;
@@ -230,14 +285,14 @@ const NOT_A_PERSON = /難聴|療養|休業|降板|病気|体調|逝去|死去|�
  * 返すのは表示名と、リンク先の記事名（あれば）。
  */
 export function parseVoices(credit) {
-  const head = credit
-    .replace(/<ref[^>]*\/>/g, "")
-    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
-    .split(/\s[\/／]\s/)[0];
+  const head = withoutFootnotes(
+    credit.replace(/<ref[^>]*\/>/g, "").replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, ""),
+  ).split(/\s[\/／]\s/)[0];
   const voices = [];
   const seen = new Set();
   const push = (name, article, linked, afterArrow) => {
-    const n = name.replace(/[（(][^）)]*[）)]/g, "").replace(/\s+/g, " ").trim();
+    // 「釘宮理恵 他」の「他」は名前ではない。
+    const n = name.replace(/[（(][^）)]*[）)]/g, "").replace(/\s+/g, " ").trim().replace(/\s*(?:他|ほか)$/, "");
     if (!n || NOT_A_NAME.test(n) || NOT_A_PERSON.test(n) || n.length > 20 || /[A-Za-z]{3,}/.test(n) || seen.has(n)) return;
     seen.add(n);
     voices.push({ name: n, article, linked, afterArrow });
@@ -315,12 +370,16 @@ function cellSpan(cell, name) {
  */
 export function layoutRows(rawRows) {
   const carry = [];
+  let cellId = 0;
   return rawRows.map((cells) => {
     const out = [];
+    // 列ごとに、もとのどのセルから来たか（colspan・rowspan で広がったセルは同じ番号）。
+    out.origin = [];
     let col = 0;
     const fill = () => {
       while (carry[col]?.left > 0) {
         out[col] = carry[col].text;
+        out.origin[col] = carry[col].id;
         carry[col].left--;
         col++;
       }
@@ -330,9 +389,11 @@ export function layoutRows(rawRows) {
       const text = cellText(raw);
       const rows = cellSpan(raw, "rowspan");
       const cols = cellSpan(raw, "colspan");
+      const id = cellId++;
       for (let k = 0; k < cols; k++) {
         out[col] = text;
-        carry[col] = rows > 1 ? { text, left: rows - 1 } : undefined;
+        out.origin[col] = id;
+        carry[col] = rows > 1 ? { text, left: rows - 1, id } : undefined;
         col++;
       }
     }
@@ -374,6 +435,8 @@ export function parseTables(text) {
     if (nameCol < 0 || voiceCol < 0) continue;
     for (const row of rows.slice(headers.length)) {
       if (row.length <= voiceCol || !row[nameCol]) continue;
+      // 名前と声の列が 1 つのセル（「! colspan=6 | 中国本土」のような区切りの行や、「colspan=2 | ぐでたま」）はキャラではない。
+      if (row.origin[nameCol] === row.origin[voiceCol]) continue;
       out.push({ raw: row[nameCol], voices: parseVoices(row[voiceCol]) });
     }
   }

@@ -40,7 +40,7 @@ npm run dev      # http://localhost:5173
 ```
 
 小さなサンプルで動かすときは `CVERSE_DATA=sample npm run data`。
-実データを取り直す・広げるときは、リポジトリの直下で次の 5 つを順に実行する。
+実データを取り直す・広げるときは、リポジトリの直下で次のコマンドを順に実行する。
 
 ```sh
 node scripts/fetch-anilist.mjs --works 800 --cast-pages 2 --va-pages 1 --va-min-favourites 1 \
@@ -57,7 +57,7 @@ python3 scripts/guess_readings.py                                               
 ```
 
 AniList は 1 分 30 回までで、別名でまとめた問い合わせも別名 1 つを 1 回と数えるらしい（まとめても速くならない）。
-上の設定だと、fetch-anilist が 3 時間ほど、fix-anilist-home-works が 3 時間ほどかかる（応答は `scripts/.cache/` に残るので、止まっても続きから）。
+上の設定だと、fetch-anilist が 4〜5 時間、fix-anilist-home-works が 4 時間ほどかかる（2026 年 12 月の実測。応答は `scripts/.cache/` に残るので、止まっても続きから）。
 `--works` は人気順に集めるアニメの本数（シーズン違いと劇場版は 1 本に数える）。人気順だけだと最近の作品や、昔の作品・子ども向け・ロボット・
 特撮などが薄くなるので、`--seasons` の各季節の人気上位 `--season-works` 本、ジャンルごと（`--genre-works`）・タグごと（`--tag-works`。子ども向け・
 アイドル・スーパーロボット・特撮・時代もの・料理・カードゲームなど）・1960〜2000 年代の年代ごと（`--decade-works`）の人気上位、

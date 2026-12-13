@@ -45,7 +45,8 @@ async function api(endpoint, params) {
       // キャッシュに無ければ取りに行く。
     }
   }
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  // 共有の回線では api.php が 429 を返し続けることがある（1 分に 1 回ほどしか通らない）。Retry-After に従い、粘って取り直す。
+  for (let attempt = 1; attempt <= 30; attempt++) {
     await sleep(Math.max(0, lastCall + 1500 - Date.now()));
     lastCall = Date.now();
     let response;
@@ -57,8 +58,9 @@ async function api(endpoint, params) {
       continue;
     }
     if (response.status === 429 || response.status >= 500) {
+      const retryAfter = Number(response.headers.get("retry-after")) * 1000 || 0;
       console.warn(`  HTTP ${response.status}（${attempt} 回目）。待ってから取り直す`);
-      await sleep(15000 * attempt);
+      await sleep(Math.max(retryAfter, 15000 * Math.min(attempt, 4)));
       continue;
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
