@@ -59,6 +59,58 @@ export const GAMES = [
   { id: "wk:wp-priconne", title: "プリンセスコネクト!Re:Dive", reading: "ぷりんせすこねくとりだいぶ", year: 2018, pages: ["プリンセスコネクト!Re:Dive"], match: ["プリンセスコネクト"] },
   { id: "wk:wp-mementomori", title: "メメントモリ", reading: "めめんともり", year: 2022, pages: ["メメントモリ (ゲーム)"], match: ["メメントモリ"] },
   { id: "wk:wp-loveanddeepspace", title: "恋と深空", reading: "こいとしんくう", year: 2024, pages: ["恋と深空"], match: ["恋と深空"] },
+  // 2026-12: 種類を広げる（家庭用の RPG・ADV・アクション・格闘、女性向け、アイドル、ほかの基本無料ゲーム）
+  { id: "wk:wp-persona3", title: "ペルソナ3", reading: "ぺるそなすりー", year: 2006, pages: ["ペルソナ3"], match: ["ペルソナ3", "PERSONA3"] },
+  { id: "wk:wp-persona4", title: "ペルソナ4", reading: "ぺるそなふぉー", year: 2008, pages: ["ペルソナ4"], match: ["ペルソナ4"] },
+  { id: "wk:wp-persona5", title: "ペルソナ5", reading: "ぺるそなふぁいぶ", year: 2016, pages: ["ペルソナ5"], match: ["ペルソナ5", "PERSONA5"] },
+  { id: "wk:wp-fe3h", title: "ファイアーエムブレム 風花雪月", reading: "ふぁいあーえむぶれむふうかせつげつ", year: 2019, pages: ["ファイアーエムブレム 風花雪月"], match: ["風花雪月"] },
+  { id: "wk:wp-feengage", title: "ファイアーエムブレム エンゲージ", reading: "ふぁいあーえむぶれむえんげーじ", year: 2023, pages: ["ファイアーエムブレム エンゲージ"], match: ["ファイアーエムブレム エンゲージ"] },
+  { id: "wk:wp-tos", title: "テイルズ オブ シンフォニア", reading: "ているずおぶしんふぉにあ", year: 2003, pages: ["テイルズ オブ シンフォニア"], match: ["シンフォニア"] },
+  { id: "wk:wp-tov", title: "テイルズ オブ ヴェスペリア", reading: "ているずおぶゔぇすぺりあ", year: 2008, pages: ["テイルズ オブ ヴェスペリア"], match: ["ヴェスペリア"] },
+  { id: "wk:wp-tox", title: "テイルズ オブ エクシリア", reading: "ているずおぶえくしりあ", year: 2011, pages: ["テイルズ オブ エクシリア"], match: ["エクシリア"] },
+  { id: "wk:wp-tob", title: "テイルズ オブ ベルセリア", reading: "ているずおぶべるせりあ", year: 2016, pages: ["テイルズ オブ ベルセリア"], match: ["ベルセリア"] },
+  { id: "wk:wp-toarise", title: "テイルズ オブ アライズ", reading: "ているずおぶあらいず", year: 2021, pages: ["テイルズ オブ アライズ"], match: ["テイルズ オブ アライズ"] },
+  { id: "wk:wp-xenoblade", title: "ゼノブレイド", reading: "ぜのぶれいど", year: 2010, pages: ["ゼノブレイド"], match: [] },
+  { id: "wk:wp-xenoblade2", title: "ゼノブレイド2", reading: "ぜのぶれいどつー", year: 2017, pages: ["ゼノブレイド2"], match: [] },
+  { id: "wk:wp-xenoblade3", title: "ゼノブレイド3", reading: "ぜのぶれいどすりー", year: 2022, pages: ["ゼノブレイド3"], match: [] },
+  { id: "wk:wp-sennokiseki", title: "英雄伝説 閃の軌跡", reading: "えいゆうでんせつせんのきせき", year: 2013, pages: ["英雄伝説 閃の軌跡"], match: ["閃の軌跡"] },
+  { id: "wk:wp-ff7r", title: "ファイナルファンタジーVII リメイク", reading: "ふぁいなるふぁんたじーせぶんりめいく", year: 2020, pages: ["ファイナルファンタジーVII リメイク"], match: ["ファイナルファンタジーVII", "FINAL FANTASY VII"] },
+  { id: "wk:wp-ff15", title: "ファイナルファンタジーXV", reading: "ふぁいなるふぁんたじーふぃふてぃーん", year: 2016, pages: ["ファイナルファンタジーXV"], match: ["ファイナルファンタジーXV", "FINAL FANTASY XV"] },
+  { id: "wk:wp-ff16", title: "ファイナルファンタジーXVI", reading: "ふぁいなるふぁんたじーしっくすてぃーん", year: 2023, pages: ["ファイナルファンタジーXVI"], match: [] },
+  { id: "wk:wp-dq11", title: "ドラゴンクエストXI 過ぎ去りし時を求めて", reading: "どらごんくえすとじゅういちすぎさりしときをもとめて", year: 2017, pages: ["ドラゴンクエストXI 過ぎ去りし時を求めて"], match: [] },
+  { id: "wk:wp-smt5", title: "真・女神転生V", reading: "しんめがみてんせいふぁいぶ", year: 2021, pages: ["真・女神転生V"], match: [] },
+  { id: "wk:wp-bravelydefault", title: "ブレイブリーデフォルト", reading: "ぶれいぶりーでふぉると", year: 2012, pages: ["ブレイブリーデフォルト"], match: [] },
+  { id: "wk:wp-nierautomata", title: "ニーア オートマタ", reading: "にーあおーとまた", year: 2017, pages: ["ニーア オートマタ"], match: ["NieR:Automata", "ニーア オートマタ"] },
+  { id: "wk:wp-zeldatotk", title: "ゼルダの伝説 ティアーズ オブ ザ キングダム", reading: "ぜるだのでんせつてぃあーずおぶざきんぐだむ", year: 2023, pages: ["ゼルダの伝説 ティアーズ オブ ザ キングダム"], match: [] },
+  { id: "wk:wp-danganronpa", title: "ダンガンロンパ 希望の学園と絶望の高校生", reading: "だんがんろんぱきぼうのがくえんとぜつぼうのこうこうせい", year: 2010, pages: ["ダンガンロンパ 希望の学園と絶望の高校生"], match: ["ダンガンロンパ"] },
+  { id: "wk:wp-danganronpa2", title: "スーパーダンガンロンパ2 さよなら絶望学園", reading: "すーぱーだんがんろんぱつーさよならぜつぼうがくえん", year: 2012, pages: ["スーパーダンガンロンパ2 さよなら絶望学園"], match: ["ダンガンロンパ"] },
+  { id: "wk:wp-danganronpav3", title: "ニューダンガンロンパV3 みんなのコロシアイ新学期", reading: "にゅーだんがんろんぱぶいすりー", year: 2017, pages: ["ニューダンガンロンパV3 みんなのコロシアイ新学期"], match: [] },
+  { id: "wk:wp-13sentinels", title: "十三機兵防衛圏", reading: "じゅうさんきへいぼうえいけん", year: 2019, pages: ["十三機兵防衛圏"], match: ["十三機兵防衛圏"] },
+  { id: "wk:wp-daigyakuten", title: "大逆転裁判", reading: "だいぎゃくてんさいばん", year: 2015, pages: ["大逆転裁判"], match: [] },
+  { id: "wk:wp-steinsgate", title: "STEINS;GATE", reading: "しゅたいんずげーと", year: 2009, pages: ["STEINS;GATE"], match: ["STEINS;GATE", "シュタインズ・ゲート"] },
+  { id: "wk:wp-fsn", title: "Fate/stay night", reading: "ふぇいとすていないと", year: 2004, pages: ["Fate/stay night"], match: ["Fate/stay night"] },
+  { id: "wk:wp-yakuza", title: "龍が如く", reading: "りゅうがごとく", year: 2005, pages: ["龍が如くシリーズの登場人物"], match: ["龍が如く"] },
+  { id: "wk:wp-sf6", title: "ストリートファイター6", reading: "すとりーとふぁいたーしっくす", year: 2023, pages: ["ストリートファイター6"], match: ["ストリートファイター"] },
+  { id: "wk:wp-blazblue", title: "BLAZBLUE", reading: "ぶれいぶるー", year: 2008, pages: ["BLAZBLUE"], match: ["BLAZBLUE", "ブレイブルー"] },
+  { id: "wk:wp-honkai3", title: "崩壊3rd", reading: "ほうかいさーど", year: 2016, pages: ["崩壊3rd"], match: ["崩壊3rd"] },
+  { id: "wk:wp-pgr", title: "パニシング:グレイレイヴン", reading: "ぱにしんぐぐれいれいゔん", year: 2021, pages: ["パニシング:グレイレイヴン"], match: [] },
+  { id: "wk:wp-toweroffantasy", title: "幻塔", reading: "げんとう", year: 2022, pages: ["Tower of Fantasy（幻塔）"], match: [] },
+  { id: "wk:wp-girlsfrontline", title: "ドールズフロントライン", reading: "どーるずふろんとらいん", year: 2018, pages: ["ドールズフロントライン"], match: ["ドールズフロントライン"] },
+  { id: "wk:wp-shironeko", title: "白猫プロジェクト", reading: "しろねこぷろじぇくと", year: 2014, pages: ["白猫プロジェクト"], match: ["白猫プロジェクト"] },
+  { id: "wk:wp-megido72", title: "メギド72", reading: "めぎどななじゅうに", year: 2017, pages: ["メギド72"], match: [] },
+  { id: "wk:wp-towatsugai", title: "トワツガイ", reading: "とわつがい", year: 2023, pages: ["トワツガイ"], match: [] },
+  { id: "wk:wp-toukenranbu", title: "刀剣乱舞ONLINE", reading: "とうけんらんぶおんらいん", year: 2015, pages: ["刀剣乱舞"], match: ["刀剣乱舞"] },
+  { id: "wk:wp-millionlive", title: "アイドルマスター ミリオンライブ! シアターデイズ", reading: "あいどるますたーみりおんらいぶしあたーでいず", year: 2017, pages: ["アイドルマスター ミリオンライブ!の登場人物"], match: ["ミリオンライブ"] },
+  { id: "wk:wp-sidem", title: "アイドルマスター SideM", reading: "あいどるますたーさいどえむ", year: 2015, pages: ["アイドルマスター SideMの登場人物"], match: ["SideM"] },
+  { id: "wk:wp-utapri", title: "うたの☆プリンスさまっ♪", reading: "うたのぷりんすさまっ", year: 2010, pages: ["うたの☆プリンスさまっ♪"], match: ["うたの☆プリンスさまっ♪", "うたの☆プリンス"] },
+  { id: "wk:wp-a3", title: "A3!", reading: "えーすりー", year: 2017, pages: ["A3!"], match: ["A3!"] },
+  { id: "wk:wp-d4dj", title: "D4DJ Groovy Mix", reading: "でぃーふぉーでぃーじぇいぐるーびーみっくす", year: 2020, pages: ["D4DJ"], match: ["D4DJ"] },
+  { id: "wk:wp-hakuoki", title: "薄桜鬼 〜新選組奇譚〜", reading: "はくおうきしんせんぐみきたん", year: 2008, pages: ["薄桜鬼 〜新選組奇譚〜"], match: ["薄桜鬼"] },
+  { id: "wk:wp-corda", title: "金色のコルダ", reading: "きんいろのこるだ", year: 2003, pages: ["金色のコルダ"], match: ["金色のコルダ"] },
+  { id: "wk:wp-tokimekigs", title: "ときめきメモリアル Girl's Side", reading: "ときめきめもりあるがーるずさいど", year: 2002, pages: ["ときめきメモリアル Girl's Side"], match: [] },
+  { id: "wk:wp-yumeoukoku", title: "夢王国と眠れる100人の王子様", reading: "ゆめおうこくとねむれるひゃくにんのおうじさま", year: 2015, pages: ["夢王国と眠れる100人の王子様"], match: ["夢王国"] },
+  { id: "wk:wp-standmyheroes", title: "スタンドマイヒーローズ", reading: "すたんどまいひーろーず", year: 2017, pages: ["スタンドマイヒーローズ"], match: ["スタンドマイヒーローズ"] },
+  { id: "wk:wp-worlddaistar", title: "ワールドダイスター 夢のステラリウム", reading: "わーるどだいすたーゆめのすてらりうむ", year: 2023, pages: ["ワールドダイスター 夢のステラリウム"], match: ["ワールドダイスター"] },
 ];
 
 /** ゲームの照合語（作品名の一部）。キャラ名にこれが入っていれば、作品名を拾ったものとして捨てる。 */
@@ -98,7 +150,7 @@ async function wikitext(title) {
     }
     if (!response.ok) throw new Error(`${title}: ${response.status}`);
     const text = await response.text();
-    if (/^#(REDIRECT|転送)/i.test(text)) throw new Error(`${title} は転送ページです。転送先の記事名を GAMES に書いてください`);
+    if (/^#(REDIRECT|転送)/i.test(text)) throw new Error(`${title} は転送ページです（→ ${text.match(/\[\[([^\]]+)\]\]/)?.[1]}）。転送先の記事名を GAMES に書いてください`);
     await mkdir(CACHE, { recursive: true });
     await writeFile(file, text);
     return text;
@@ -115,7 +167,7 @@ function stripTemplates(s) {
     const next = out
       .replace(/\{\{\s*(?:ruby|読み仮名|読み仮名_ruby不使用)\s*\|([^{}|]*)\|[^{}]*\}\}/gi, "$1")
       .replace(/\{\{\s*(?:仮リンク|ill)\s*\|([^{}|]*)(?:\|[^{}]*)?\}\}/gi, "$1")
-      .replace(/\{\{\s*(?:Nowrap|nowrap|lang\|[a-z-]+)\s*\|([^{}]*)\}\}/g, "$1")
+      .replace(/\{\{\s*(?:Nowrap|nowrap|nobr|Nobr|Vanc|vanc|Visible anchor|visible anchor|軌跡人物|lang\|[a-z-]+)\s*\|([^{}|]*)(?:\|[^{}]*)?\}\}/g, "$1")
       .replace(/\{\{[^{}]*\}\}/g, "");
     if (next === out) break;
     out = next;
@@ -146,21 +198,82 @@ const KANA = /^[ぁ-ゖー・\s　]+$/;
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 /** 見出しの名前から、名前と読みを取り出す。「七神 リン（なながみ リン）」→ 七神 リン / なながみりん */
+/** かっこの外にある区切りだけで分ける（「島原 エレナ（しまばら えれな / Elena）」のかっこの中の / では分けない）。 */
+function splitOutsideParens(text, separator) {
+  // かっこの中を伏せた同じ長さの文字列で区切りを探す（UTF-16 の位置をそろえるため 1 単位ずつ）。
+  let depth = 0;
+  let masked = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "（" || ch === "(") depth++;
+    masked += depth > 0 ? "\u0000" : ch;
+    if ((ch === "）" || ch === ")") && depth > 0) depth--;
+  }
+  const parts = [];
+  let from = 0;
+  const re = new RegExp(separator.source, "g");
+  for (const m of masked.matchAll(re)) {
+    parts.push(text.slice(from, m.index));
+    from = m.index + m[0].length;
+  }
+  parts.push(text.slice(from));
+  return parts.map((x) => x.trim()).filter(Boolean);
+}
+
 export function splitName(raw) {
   const rubyReading = delink(raw).match(/\{\{\s*(?:ruby|読み仮名|読み仮名_ruby不使用)\s*\|[^{}|]*\|([^{}|]*)\}\}/i)?.[1];
-  let text = plain(raw);
+  // 「ジン＝キサラギ「JIN KISARAGI」☆」の英字表記と記号は名前ではない。
+  // 「ν-No.13-」のように、かなも漢字も無いかぎ括弧の中身も同じ。名前全体がかぎ括弧（「アカリ」）なら外す。
+  let text = plain(raw)
+    .replace(/「[^」ぁ-んァ-ヶ一-龯]*」/g, "")
+    .replace(/[☆★]/g, "")
+    .trim()
+    .replace(/^「([^「」]+)」$/, "$1");
+  // 「名前 / 別名」「名前 - 説明」の後ろはふつう名前ではない。ただし「{{Anchors|坂本竜司}} スカル / 坂本 竜司（さかもと りゅうじ）」の
+  // ように、コードネームが先に来て記事の目印（Anchors）が本名を指すときは、その名前を使う。
+  // （「コッコロ / 棗 こころ」のように前の名前で呼ばれるキャラも多いので、目印が無ければ前の名前のまま。）
+  const PAREN = /^(.*?)\s*[（(]([^）)]*)[）)]\s*$/;
+  const squash = (x) => x.replace(PAREN, "$1").replace(/[\s　・=＝]/g, "");
+  const parts = splitOutsideParens(text, /\s[\/／]\s*|\s*[\/／]\s/);
+  const anchors = [...String(raw).matchAll(/\{\{\s*Anchors?\s*\|([^{}]*)\}\}/gi)].flatMap((m) => m[1].split("|").map(squash));
+  const pick = Math.max(0, parts.findIndex((x) => anchors.includes(squash(x))));
+  text = (parts[pick] ?? text).split(/\s[-‐－–]\s/)[0].trim();
+  // かっこの読みは、そのすぐ前の名前のもの。
   let reading;
-  const paren = text.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);
+  const paren = text.match(PAREN);
   if (paren) {
     text = paren[1].trim();
     const inside = paren[2].trim();
     if (KANA.test(toHira(inside))) reading = toHira(inside).replace(/[\s　・]/g, "");
   }
-  // 「名前 / 別名」「名前 - 説明」の後ろは名前ではない。
-  text = text.split(/\s[\/／]\s|\s[-‐－–]\s/)[0].trim();
   if (!reading && rubyReading && KANA.test(toHira(rubyReading))) reading = toHira(rubyReading).replace(/[\s　・]/g, "");
   if (!reading && KANA.test(toHira(text))) reading = toHira(text).replace(/[\s　・]/g, "");
   return { name: text, reading };
+}
+
+/** 脚注のテンプレート（{{efn2|…『[[衛宮さんちの今日のごはん]]』…}} など）を中身ごと外す。入れ子のテンプレートも数える。 */
+const FOOTNOTE = /^\{\{\s*(?:efn2?|efn-[a-z]+|refnest|notetag|注釈|sfn|要出典|要検証|要ページ番号)\s*[|}]/i;
+export function withoutFootnotes(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text.startsWith("{{", i) && FOOTNOTE.test(text.slice(i, i + 40))) {
+      let depth = 0;
+      let j = i;
+      for (; j < text.length; j++) {
+        if (text.startsWith("{{", j)) depth++, j++;
+        else if (text.startsWith("}}", j)) {
+          depth--;
+          j++;
+          if (depth === 0) break;
+        }
+      }
+      i = j + 1;
+      continue;
+    }
+    out += text[i++];
+  }
+  return out;
 }
 
 const NOT_A_NAME = /^(なし|不明|未定|非公開|\?+|？+|-|—|―|ー|N\/A|無し)$/;
@@ -172,14 +285,14 @@ const NOT_A_PERSON = /難聴|療養|休業|降板|病気|体調|逝去|死去|�
  * 返すのは表示名と、リンク先の記事名（あれば）。
  */
 export function parseVoices(credit) {
-  const head = credit
-    .replace(/<ref[^>]*\/>/g, "")
-    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
-    .split(/\s[\/／]\s/)[0];
+  const head = withoutFootnotes(
+    credit.replace(/<ref[^>]*\/>/g, "").replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, ""),
+  ).split(/\s[\/／]\s/)[0];
   const voices = [];
   const seen = new Set();
   const push = (name, article, linked, afterArrow) => {
-    const n = name.replace(/[（(][^）)]*[）)]/g, "").replace(/\s+/g, " ").trim();
+    // 「釘宮理恵 他」の「他」は名前ではない。
+    const n = name.replace(/[（(][^）)]*[）)]/g, "").replace(/\s+/g, " ").trim().replace(/\s*(?:他|ほか)$/, "");
     if (!n || NOT_A_NAME.test(n) || NOT_A_PERSON.test(n) || n.length > 20 || /[A-Za-z]{3,}/.test(n) || seen.has(n)) return;
     seen.add(n);
     voices.push({ name: n, article, linked, afterArrow });
@@ -237,10 +350,56 @@ export function parseDefinitionLists(text) {
   return out;
 }
 
-/** 表のセルから属性（style=… |）を外す。 */
+const CELL_ATTRS = /^\s*((?:[a-z-]+\s*=\s*(?:"[^"]*"|\S+)\s*)+)\|(?!\|)(.*)$/is;
+
+/** 表のセルから属性（style=… |）を外す。属性が空の「|中身」の頭の区切りも外す。 */
 function cellText(cell) {
-  const m = cell.match(/^\s*(?:[a-z-]+\s*=\s*("[^"]*"|\S+)\s*)+\|(?!\|)(.*)$/is);
-  return (m ? m[2] : cell).trim();
+  const m = cell.match(CELL_ATTRS);
+  return (m ? m[2] : cell).replace(/^\|(?!\|)/, "").trim();
+}
+
+/** セルの rowspan / colspan（属性の部分だけを見る）。 */
+function cellSpan(cell, name) {
+  const attrs = cell.match(CELL_ATTRS)?.[1] ?? "";
+  return Math.max(1, Number(attrs.match(new RegExp(`${name}\\s*=\\s*"?(\\d+)`, "i"))?.[1] ?? 1));
+}
+
+/**
+ * 行ごとのセル（属性付きの生の文字列）を、rowspan と colspan を展開した列の並びにする。
+ * 「刀派」のように上の行から続くセルがある行も、声優の列の位置がずれない。
+ */
+export function layoutRows(rawRows) {
+  const carry = [];
+  let cellId = 0;
+  return rawRows.map((cells) => {
+    const out = [];
+    // 列ごとに、もとのどのセルから来たか（colspan・rowspan で広がったセルは同じ番号）。
+    out.origin = [];
+    let col = 0;
+    const fill = () => {
+      while (carry[col]?.left > 0) {
+        out[col] = carry[col].text;
+        out.origin[col] = carry[col].id;
+        carry[col].left--;
+        col++;
+      }
+    };
+    for (const raw of cells) {
+      fill();
+      const text = cellText(raw);
+      const rows = cellSpan(raw, "rowspan");
+      const cols = cellSpan(raw, "colspan");
+      const id = cellId++;
+      for (let k = 0; k < cols; k++) {
+        out[col] = text;
+        out.origin[col] = id;
+        carry[col] = rows > 1 ? { text, left: rows - 1, id } : undefined;
+        col++;
+      }
+    }
+    fill();
+    return out;
+  });
 }
 
 /**
@@ -251,16 +410,16 @@ export function parseTables(text) {
   const out = [];
   const tables = text.match(/\{\|[\s\S]*?\n\|\}/g) ?? [];
   for (const table of tables) {
-    const rows = table.split(/\n\|-[^\n]*/).map((row) =>
-      row
-        .split("\n")
-        .filter((l) => /^[|!]/.test(l) && !/^\{\||^\|\}|^\|\+/.test(l))
-        .flatMap((l) => l.slice(1).split(/\|\||!!/))
-        .map(cellText),
+    const rows = layoutRows(
+      table.split(/\n\|-[^\n]*/).map((row) =>
+        row
+          .split("\n")
+          .filter((l) => /^[|!]/.test(l) && !/^\{\||^\|\}|^\|\+/.test(l))
+          .flatMap((l) => l.slice(1).split(/\|\||!!/)),
+      ),
     );
     const headers = rows.filter((r, i) => i < 3 && table.split(/\n\|-[^\n]*/)[i].split("\n").some((l) => l.startsWith("!")));
     if (!headers.length) continue;
-    const first = headers[0].map((h) => plain(h));
     // 「colspan=2|名前」は名前の列が 2 つある（日本語・英語）。列の位置は colspan を数えて求める。
     const raw = table.split(/\n\|-[^\n]*/)[0].split("\n").filter((l) => l.startsWith("!")).flatMap((l) => l.slice(1).split("!!"));
     let col = 0;
@@ -268,14 +427,16 @@ export function parseTables(text) {
     let voiceCol = -1;
     raw.forEach((h, i) => {
       const span = Number(h.match(/colspan\s*=\s*"?(\d+)/)?.[1] ?? 1);
-      const label = first[i] ?? "";
+      const label = plain(cellText(h));
       if (nameCol < 0 && /名前|真名|名称|キャラクター/.test(label)) nameCol = col;
       if (voiceCol < 0 && /声/.test(label)) voiceCol = col;
       col += span;
     });
     if (nameCol < 0 || voiceCol < 0) continue;
     for (const row of rows.slice(headers.length)) {
-      if (row.length <= voiceCol) continue;
+      if (row.length <= voiceCol || !row[nameCol]) continue;
+      // 名前と声の列が 1 つのセル（「! colspan=6 | 中国本土」のような区切りの行や、「colspan=2 | ぐでたま」）はキャラではない。
+      if (row.origin[nameCol] === row.origin[voiceCol]) continue;
       out.push({ raw: row[nameCol], voices: parseVoices(row[voiceCol]) });
     }
   }
@@ -287,6 +448,21 @@ export function parseTables(text) {
 const readJson = async (name) => JSON.parse(await readFile(join(OUT, name), "utf8"));
 const norm = (s) => s.normalize("NFKC").replace(/[\s　・=＝]/g, "").replace(/﨑/g, "崎").replace(/髙/g, "高");
 const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
+
+// 記事からキャラと声優を読めるかだけを確かめる（データは書き換えない）: node scripts/fetch-wikipedia-games.mjs --check 記事名…
+if (args.includes("--check")) {
+  for (const title of args.slice(args.indexOf("--check") + 1)) {
+    try {
+      const text = await wikitext(title);
+      const entries = [...parseDefinitionLists(text), ...parseTables(text)].filter((e) => e.voices.length);
+      const sample = entries.slice(0, 6).map((e) => `${splitName(e.raw ?? "").name}=${e.voices.map((v) => v.name).join("・")}`);
+      console.log(`${title}: ${entries.length} 件（${sample.join(" / ")}）`);
+    } catch (error) {
+      console.log(`${title}: ${error.message}`);
+    }
+  }
+  process.exit(0);
+}
 
 const voiceActors = await readJson("voice_actors.json");
 const characters = await readJson("characters.json");
@@ -347,13 +523,14 @@ for (const game of GAMES) {
       const { name, reading } = splitName(entry.raw ?? "");
       if (!name || name.length > 30 || !entry.voices.length) continue;
       // コラボ一覧の「A & B & C」（3 人以上のまとめ）や、作品名そのもの（「BanG Dream! Ave Mujica」）はキャラではない。
-      if ((name.match(/[&＆]/g) ?? []).length >= 2 || WORK_WORDS.some((w) => name.includes(w))) continue;
+      // 「アニメ『THE IDOLM@STER』のプロデューサー」のように作品名を含む見出しも、キャラの名前ではない。
+      if ((name.match(/[&＆]/g) ?? []).length >= 2 || /[『』]/.test(name) || WORK_WORDS.some((w) => name.includes(w))) continue;
       // 「ナミ & ロビン」「レホス、セルカ」のように 1 つの見出しに 2〜3 人並び、声優も同じ数だけ並ぶときは、順に 1 人ずつに分ける。
       // 声優の数が合わないとき（「ヘンリー・ジキル&ハイド」を 1 人が演じるなど）は 1 人のキャラのままにする。
       const parts = name.split(/\s*[&＆、]\s*/).filter(Boolean);
       const people =
         parts.length >= 2 && parts.length <= 3 && entry.voices.length === parts.length && !entry.voices.some((v) => v.afterArrow)
-          ? parts.map((part, i) => ({ name: part, reading: undefined, voices: [entry.voices[i]] }))
+          ? parts.map((part, i) => ({ ...splitName(part), voices: [entry.voices[i]] }))
           : [{ name, reading, voices: entry.voices }];
       for (const person of people) {
         const key = norm(person.name);

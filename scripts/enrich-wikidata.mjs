@@ -15,7 +15,7 @@
  * - fetch-anilist.mjs、fetch-wikipedia-games.mjs（とその後の画像スクリプト）のあとに実行する。
  *   何度実行しても同じ結果になる（前回足した値は Wikidata の値で上書きされるだけ）
  * - キャラは Wikidata の登録が少なく検索の回数が多い（800 回超）ので、`--with-characters` を付けたときだけ引き当てる
- * - 検索は 2 秒おき、項目は 0.3 秒おきに取り、429 のときは Retry-After 待つ。応答は scripts/.cache/ に置いて使い回す
+ * - 検索は 2 秒おき、項目は 0.3 秒おき、Wikipedia の記事の原文は 5 秒おきに取り、429 のときは Retry-After 待つ。応答は scripts/.cache/ に置いて使い回す
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -36,8 +36,8 @@ const UA = "CVerseDataCollector/0.1 (https://github.com/nico0748/cverse; portfol
 const today = new Date().toISOString().slice(0, 10);
 const INTERVAL = 2000;
 const ENTITY_INTERVAL = 300;
-const SUMMARY_INTERVAL = 3000;
-// Wikipedia の冒頭から読みを取る件数（人気順の上位）。要約 API も共有の回線では回数制限に当たりやすいので、上位に絞る。
+const RAW_INTERVAL = 5000;
+// Wikipedia の冒頭から読みを取る件数（人気順の上位）。1 件 5 秒ほどかかるので、上位に絞る。
 const LEAD_LIMIT = Number(option("--lead-limit", "200"));
 const VA_LEAD_LIMIT = Number(option("--va-lead-limit", "200"));
 
@@ -138,10 +138,84 @@ async function getEntities(qids) {
   return entities;
 }
 
-/** 日本語版 Wikipedia の要約（REST API。キャッシュされていて回数制限がゆるい）の冒頭の文を取る。 */
+/** キャッシュにあればその中身、なければ undefined（取りには行かない）。 */
+async function cached(url) {
+  if (REFRESH) return undefined;
+  const key = createHash("sha1").update(`wd:${url}`).digest("hex").slice(0, 16);
+  try {
+    return JSON.parse(await readFile(join(CACHE, `wd-${key}.json`), "utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 日本語版 Wikipedia の記事の冒頭の文を取る。前に REST API の要約を取ってあればそれを使い、
+ * なければ記事の原文（index.php の action=raw。共有の回線でも回数制限に当たりにくい）から冒頭の段落を起こす。
+ * REST API の要約は共有の回線だと 1 分に 1 回ほどしか通らない（2026-12）。
+ */
 async function summary(title) {
-  const url = `https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`;
-  return get(url, { json: true, interval: SUMMARY_INTERVAL, keep: (b) => ({ title: b.title, type: b.type, extract: (b.extract ?? "").slice(0, 300) }) });
+  const restUrl = `https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+  const rest = await cached(restUrl);
+  if (rest !== undefined) return rest;
+  let name = title;
+  for (let hop = 0; hop < 2; hop++) {
+    const query = new URLSearchParams({ title: name.replace(/ /g, "_"), action: "raw" });
+    const text = await get(`https://ja.wikipedia.org/w/index.php?${query}`, { json: false, interval: RAW_INTERVAL, keep: (t) => t.slice(0, 60000) });
+    if (text == null) return null;
+    const redirect = /^\s*#(?:REDIRECT|転送)\s*\[\[([^\]|#]+)/i.exec(text);
+    if (redirect) {
+      name = redirect[1].trim();
+      continue;
+    }
+    if (DISAMBIGUATION.test(text)) return { title: name, type: "disambiguation", extract: "" };
+    return { title: name, type: "standard", extract: leadFromWikitext(text).slice(0, 300) };
+  }
+  return null;
+}
+
+const DISAMBIGUATION = /\{\{\s*(?:aimai|曖昧さ回避|人名の曖昧さ回避|地名の曖昧さ回避|dab|disambig)\s*[|}]/i;
+
+/** 本文の中身として残すテンプレート（引数の最後を残す）。 */
+const KEEP_LAST = /^(?:lang|lang-[a-z]+|nowrap|nobr|visible anchor|en|ja|small|smaller|big|vanc)$/i;
+
+/**
+ * 記事の原文から、最初の本文の段落を素の文字列にする（leadReading が読めるかたち）。
+ * 参照・コメント・表・画像を外し、{{読み仮名|漢字|よみ}} は「漢字（よみ）」に、リンクと太字は中の文字にする。
+ */
+export function leadFromWikitext(wikitext) {
+  let s = String(wikitext ?? "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<ref[^>]*\/>/gi, "")
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, "");
+  // テンプレートは内側から順に置き換える。
+  for (let guard = 0; guard < 50; guard++) {
+    const next = s.replace(/\{\{([^{}]*)\}\}/g, (_, body) => {
+      const parts = body.split("|").map((x) => x.trim());
+      const name = parts[0].replace(/_/g, " ");
+      const args = parts.slice(1).filter((x) => !/^[^=]{1,20}=/.test(x));
+      if (/^読み仮名(?: ruby不使用)?$/.test(name) && args.length >= 2) return `${args[0]}（${args[1]}）`;
+      if (/^ruby$/i.test(name) && args.length >= 2) return `${args[0]}（${args[1]}）`;
+      if (KEEP_LAST.test(name) && args.length) return args[args.length - 1];
+      return "";
+    });
+    if (next === s) break;
+    s = next;
+  }
+  s = s
+    .replace(/\{\|[\s\S]*?\|\}/g, "")
+    .replace(/\[\[(?:ファイル|画像|File|Image|Category|カテゴリ):[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*\]\]/gi, "")
+    .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, "$2")
+    .replace(/\[\[([^\]]*)\]\]/g, "$1")
+    .replace(/\[https?:\/\/[^\s\]]+\s*([^\]]*)\]/g, "$1")
+    .replace(/'{2,}/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ");
+  const line = s
+    .split("\n")
+    .map((x) => x.trim())
+    .find((x) => x && !/^[|!{}*#=:;_\]]/.test(x) && !/^__/.test(x));
+  return line ?? "";
 }
 
 const squash = (s) => String(s ?? "").normalize("NFKC").replace(/[\s・=＝]/g, "").toLowerCase();

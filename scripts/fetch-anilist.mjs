@@ -2,14 +2,22 @@
 /**
  * AniList から人気アニメの配役を取得して、data/source/ に収集データ（docs/data-schema.md の形式）を書き出す。
  *
- *   node scripts/fetch-anilist.mjs [--works 300] [--cast-pages 2] [--out data/source]
+ *   node scripts/fetch-anilist.mjs [--works 300] [--cast-pages 2] [--va-pages 1]
+ *     [--seasons 2014-2026] [--season-works 30] [--genre-works 40] [--tag-works 30] [--decade-works 60] [--out data/source]
  *
  * - 人気順にアニメを取り、作品ごとにキャラと日本語版の声優を集める。`--works` はまとめた後の作品数
+ * - 人気順だけだと最近の作品や、昔の作品・子ども向け・ロボット・特撮などが薄くなるので、次の切り口でも上位を取り、
+ *   同じように配役をまとめて取る（どれも 0 / 空で省略）
+ *   - `--seasons 2014-2026` の各季節（冬・春・夏・秋）の人気上位 `--season-works` 本
+ *   - ジャンル（`GENRES`）ごとの人気上位 `--genre-works` 本、タグ（`TAGS`）ごとの人気上位 `--tag-works` 本
+ *   - 1960〜2000 年代の年代ごとの人気上位 `--decade-works` 本
+ *   - AniList では人気が低く出る国民的な長寿アニメ（`PICKS`。ドラえもん・サザエさんなど）
  * - 同じ作品のシーズン違いと劇場版・OVA・特別編（続編・前作の関係でつながるもの）は 1 つの作品にまとめる。
  *   外伝・スピンオフなど続編でない関係は、別の作品のままシリーズの線でつなぐ
  * - キャラは 1 作品あたり 25 人 × `--cast-pages` ページまで（主役が先、次に人気順）
  * - そのあと、集まった声優はそのままに、各声優が演じたアニメキャラを人気の作品順に 25 作品 × `--va-pages` ページ
- *   ぶん足す（声優は増やさない。0 で省略）
+ *   ぶん足す（声優は増やさない。0 で省略。お気に入りが `--va-min-favourites` 未満の声優は省く）
+ * - 一覧で取った作品の配役 1 ページ目は scripts/.cache/cast1/ にも置き、fix-anilist-home-works.mjs が取り直さずに使う
  * - AniList の API は 1 分あたりの回数に上限があるので、間隔を空け、上限に当たったら待ってやり直す
  * - 取得した応答は scripts/.cache/ に置き、途中で止まってもやり直せる。新しい内容に取り直すときは `--refresh`
  * - 画像は URL だけを記録する（サイトは保存せず直接参照する）。AniList の画像は各権利者のもので、
@@ -20,6 +28,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { toHiragana } from "./romaji.mjs";
+import { mainVoices, PERSON, saveFirstCastPage } from "./anilist-cast.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -37,25 +46,46 @@ const option = (name, fallback) => {
 const WORKS = Number(option("--works", 300));
 const CAST_PAGES = Number(option("--cast-pages", 2));
 const VA_PAGES = Number(option("--va-pages", 1));
+const VA_MIN_FAVOURITES = Number(option("--va-min-favourites", 0));
+const SEASON_RANGE = option("--seasons", "");
+const SEASON_WORKS = Number(option("--season-works", 30));
+const GENRE_WORKS = Number(option("--genre-works", 0));
+const TAG_WORKS = Number(option("--tag-works", 0));
+const DECADE_WORKS = Number(option("--decade-works", 0));
 const OUT = option("--out", join(here, "..", "data", "source"));
 // 数でない値を渡されたまま進むと、何も取得せずに空のデータで上書きしてしまう。
-for (const [name, value, min] of [["--works", WORKS, 1], ["--cast-pages", CAST_PAGES, 1], ["--va-pages", VA_PAGES, 0]]) {
+for (const [name, value, min] of [
+  ["--works", WORKS, 1],
+  ["--cast-pages", CAST_PAGES, 1],
+  ["--va-pages", VA_PAGES, 0],
+  ["--season-works", SEASON_WORKS, 0],
+  ["--genre-works", GENRE_WORKS, 0],
+  ["--tag-works", TAG_WORKS, 0],
+  ["--decade-works", DECADE_WORKS, 0],
+  ["--va-min-favourites", VA_MIN_FAVOURITES, 0],
+]) {
   if (!Number.isSafeInteger(value) || value < min) {
     console.error(`${name} には ${min} 以上の整数を指定してください`);
     process.exit(1);
   }
+}
+const seasonYears = SEASON_RANGE.match(/^(\d{4})(?:-(\d{4}))?$/);
+if (SEASON_RANGE && !seasonYears) {
+  console.error("--seasons は 2014-2026 のように書いてください");
+  process.exit(1);
 }
 const REFRESH = args.includes("--refresh");
 const CACHE = join(here, ".cache");
 const API = "https://graphql.anilist.co";
 const today = new Date().toISOString().slice(0, 10);
 
+// 配役の形は anilist-cast.mjs の FIRST_CAST_QUERY と同じにする（1 ページ目を fix-anilist-home-works.mjs で使い回すため）。
 const CHARACTERS = `
   pageInfo { hasNextPage }
   edges {
     role
-    node { id name { native full first last alternative } image { large } favourites siteUrl }
-    voiceActors(language: JAPANESE) { id name { native full first last } image { large } favourites siteUrl }
+    node { ${PERSON} }
+    voiceActorRoles(language: JAPANESE) { roleNotes voiceActor { ${PERSON} } }
   }`;
 
 const LIST_QUERY = `query ($page: Int) {
@@ -73,15 +103,62 @@ const LIST_QUERY = `query ($page: Int) {
   }
 }`;
 
+/** 切り口（季節・ジャンル・タグ・年代・指定の作品）ごとの人気上位。`filter` は media の引数（例: `genre: "Mecha"`）。 */
+const SLICE_QUERY = (filter) => `query ($page: Int) {
+  Page(page: $page, perPage: 10) {
+    pageInfo { hasNextPage }
+    media(type: ANIME, sort: POPULARITY_DESC, countryOfOrigin: "JP", isAdult: false, format_in: [TV, TV_SHORT, ONA, MOVIE], ${filter}) {
+      id format popularity siteUrl
+      title { native romaji english }
+      startDate { year }
+      coverImage { large }
+      relations { edges { relationType node { id type } } }
+      characters(page: 1, perPage: 25, sort: [ROLE, FAVOURITES_DESC]) {${CHARACTERS}
+      }
+    }
+  }
+}`;
+
+/** 切り口のジャンル。Ecchi は種類を広げる助けにならないので入れない。 */
+const GENRES = ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller"];
+/** 切り口のタグ。人気順では埋もれがちな種類（子ども向け・アイドル・ロボット・特撮・時代もの・料理・カードゲームなど）。 */
+const TAGS = ["Kids", "Idol", "Iyashikei", "Isekai", "Super Robot", "Real Robot", "Tokusatsu", "Historical", "Military", "Space Opera", "Detective", "Food", "Card Battle", "Video Games", "Shoujo", "Josei", "Family Life"];
+/** AniList では人気が低く出る、国民的な長寿アニメ（AniList の ID）。 */
+const PICKS = [
+  2471, // ドラえもん（1979）
+  8687, // ドラえもん（2005）
+  966, // クレヨンしんちゃん
+  951, // ちびまる子ちゃん
+  2406, // サザエさん
+  1960, // それいけ!アンパンマン
+  1199, // 忍たま乱太郎
+  4459, // おじゃる丸
+  6509, // キテレツ大百科
+  3545, // こちら葛飾区亀有公園前派出所
+  100978, // ゲゲゲの鬼太郎（2018）
+  19157, // 妖怪ウォッチ
+  516, // ケロロ軍曹
+  6900, // たまごっち!
+  1685, // デュエル・マスターズ
+  9768, // しましまとらのしまじろう
+];
+
 const MEDIA = `id type format popularity siteUrl isAdult countryOfOrigin
       title { native romaji english }
       startDate { year }
       coverImage { large }
       relations { edges { relationType node { id type } } }`;
 
-const STAFF_QUERY = `query ($id: Int, $page: Int) {
-  Staff(id: $id) {
-    characterMedia(page: $page, perPage: 25, sort: POPULARITY_DESC) {
+/** 配役の続きのページを、作品ごとに別名を付けて 1 回の問い合わせにまとめる（1 作品あたりの複雑さ約 31、上限 500）。 */
+const CAST_QUERY = (ids, page) => `{${ids
+  .map((id) => `m${id}: Media(id: ${id}) { characters(page: ${page}, perPage: 25, sort: [ROLE, FAVOURITES_DESC]) {${CHARACTERS} } }`)
+  .join("\n")}}`;
+const CAST_BATCH = 15;
+/** 声優の出演作を、声優ごとに別名を付けてまとめる（1 人あたりの複雑さ 40、上限 500）。 */
+const STAFF_BATCH_QUERY = (ids, page) => `{${ids
+  .map(
+    (id) => `s${id}: Staff(id: ${id}) {
+    characterMedia(page: ${page}, perPage: 25, sort: POPULARITY_DESC) {
       pageInfo { hasNextPage }
       edges {
         characterRole
@@ -89,15 +166,17 @@ const STAFF_QUERY = `query ($id: Int, $page: Int) {
         characters { id name { native full first last alternative } image { large } favourites siteUrl }
       }
     }
-  }
-}`;
-
-const CAST_QUERY = `query ($id: Int, $page: Int) {
-  Media(id: $id) {
-    characters(page: $page, perPage: 25, sort: [ROLE, FAVOURITES_DESC]) {${CHARACTERS}
-    }
-  }
-}`;
+  }`,
+  )
+  .join("\n")}}`;
+const STAFF_BATCH = 12;
+/** まとめた問い合わせが 404 のとき（消えたものが 1 件でも含まれる）、1 件ずつ取り直して、取れたものだけ合わせる。 */
+async function oneByOne(ids, query) {
+  const out = {};
+  for (const id of ids) Object.assign(out, (await call(query([id]), {})) ?? {});
+  return out;
+}
+const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let lastCall = 0;
@@ -136,6 +215,8 @@ async function call(query, variables) {
       continue;
     }
     const body = await response.json().catch(() => null);
+    // 消えた作品・声優を含む問い合わせは 404 になる。呼び出し側で 1 件ずつ取り直す。
+    if (response.status === 404) return null;
     // GraphQL は、エラーがあっても一部のデータを返すことがある。欠けた応答をキャッシュして使い回さない。
     if (!response.ok || !body?.data || body.errors?.length) {
       console.warn(`  応答が不正（${response.status}、${attempt} 回目）`);
@@ -206,9 +287,11 @@ function addCast(work, edges) {
     const key = `${chId}|${work.id}`;
     // 声の無い登場（日本語の声優が空。例: 僕は友達が少ないの五更瑠璃）は入れない。相関図では声優を介して線を引くので、
     // 入れると声を当てていない作品にキャラがつながってしまう。
-    const voiced = (edge.voiceActors ?? []).some((v) => v?.id);
+    // 一覧の配役は voiceActorRoles（幼少期の声は、ほかに声優がいれば外す）。声優の出演作から足すときは voiceActors。
+    const vas = edge.voiceActors ?? mainVoices(edge);
+    const voiced = vas.some((v) => v?.id);
     if (voiced && !appearances.has(key)) appearances.set(key, { character: chId, work: work.id, role });
-    for (const v of edge.voiceActors ?? []) {
+    for (const v of vas) {
       if (!v?.id) continue;
       const vaId = `va:al-${v.id}`;
       if (!voiceActors.has(vaId)) {
@@ -312,55 +395,110 @@ function addWork(m) {
   return work;
 }
 
-console.log(`人気順に、まとめた後で ${WORKS} 本になるまで作品を取得します`);
+/** 配役をまとめて取った作品（AniList の ID）。同じ作品を複数の切り口で引いても、配役は 1 回だけ足す。 */
+const deep = new Set();
 const pending = [];
+const firstPages = [];
+/** 一覧で取った作品を登録し、配役の 1 ページ目を足す。続きがあれば後でまとめて取る。 */
+function takeMedia(m) {
+  if (!FORMATS.has(m.format) || deep.has(m.id)) return;
+  const work = addWork(m);
+  if (!work) return;
+  deep.add(m.id);
+  addCast(work, m.characters?.edges);
+  firstPages.push(saveFirstCastPage(m.id, m.characters?.edges ?? []));
+  if (m.characters?.pageInfo?.hasNextPage) pending.push({ work, id: m.id });
+}
+
+console.log(`人気順に、まとめた後で ${WORKS} 本になるまで作品を取得します`);
 for (let page = 1; groupCount() < WORKS; page++) {
   const data = await call(LIST_QUERY, { page });
   for (const m of data.Page.media) {
     if (groupCount() >= WORKS) break;
-    if (!FORMATS.has(m.format)) continue;
-    const work = addWork(m);
-    if (!work) continue;
-    addCast(work, m.characters?.edges);
-    if (m.characters?.pageInfo?.hasNextPage) pending.push({ work, id: m.id });
+    takeMedia(m);
   }
-  console.log(`  作品 ${groupCount()} / ${WORKS}（シーズンをまとめる前は ${works.size}）`);
+  if (page % 10 === 0) console.log(`  作品 ${groupCount()} / ${WORKS}（シーズンをまとめる前は ${works.size}）`);
   if (!data.Page.pageInfo.hasNextPage) break;
 }
 
-console.log(`配役の続きを取得します（${pending.length} 作品、最大 ${CAST_PAGES} ページ）`);
-let done = 0;
-for (const { work, id } of pending) {
-  for (let page = 2; page <= CAST_PAGES; page++) {
-    const data = await call(CAST_QUERY, { id, page });
-    addCast(work, data.Media?.characters?.edges);
-    if (!data.Media?.characters?.pageInfo?.hasNextPage) break;
+/** 切り口ごとの人気上位 `count` 本を取る。 */
+async function takeSlice(label, filter, count) {
+  if (count <= 0) return;
+  const before = deep.size;
+  let seen = 0;
+  for (let page = 1; seen < count; page++) {
+    const data = await call(SLICE_QUERY(filter), { page });
+    for (const m of data.Page.media) {
+      if (seen >= count) break;
+      seen++;
+      takeMedia(m);
+    }
+    if (!data.Page.pageInfo.hasNextPage) break;
   }
-  if (++done % 25 === 0) console.log(`  ${done} / ${pending.length}`);
+  console.log(`  ${label}: 新しく ${deep.size - before} 本`);
+}
+
+const SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"];
+if (seasonYears) {
+  const [from, to] = [Number(seasonYears[1]), Number(seasonYears[2] ?? seasonYears[1])];
+  console.log(`${from}〜${to} 年の季節ごとに人気上位 ${SEASON_WORKS} 本を取得します`);
+  for (let year = to; year >= from; year--) for (const season of SEASONS) await takeSlice(`${year} ${season}`, `season: ${season}, seasonYear: ${year}`, SEASON_WORKS);
+}
+if (GENRE_WORKS > 0) console.log(`ジャンルごとに人気上位 ${GENRE_WORKS} 本を取得します`);
+for (const genre of GENRES) await takeSlice(genre, `genre: ${JSON.stringify(genre)}`, GENRE_WORKS);
+if (TAG_WORKS > 0) console.log(`タグごとに人気上位 ${TAG_WORKS} 本を取得します`);
+for (const tag of TAGS) await takeSlice(tag, `tag: ${JSON.stringify(tag)}`, TAG_WORKS);
+if (DECADE_WORKS > 0) {
+  console.log(`年代ごとに人気上位 ${DECADE_WORKS} 本を取得します`);
+  for (let decade = 1960; decade <= 2000; decade += 10) await takeSlice(`${decade} 年代`, `startDate_greater: ${decade * 10000}, startDate_lesser: ${(decade + 10) * 10000}`, DECADE_WORKS);
+}
+await takeSlice("国民的な長寿アニメ", `id_in: [${PICKS.join(", ")}]`, PICKS.length);
+await Promise.all(firstPages);
+console.log(`配役をまとめて取る作品: ${deep.size} 本（まとめた後 ${groupCount()} 本）`);
+
+console.log(`配役の続きを取得します（${pending.length} 作品、最大 ${CAST_PAGES} ページ）`);
+let open = pending;
+for (let page = 2; page <= CAST_PAGES && open.length; page++) {
+  const next = [];
+  for (const [i, batch] of chunk(open, CAST_BATCH).entries()) {
+    const data = (await call(CAST_QUERY(batch.map((p) => p.id), page), {})) ?? (await oneByOne(batch.map((p) => p.id), (ids) => CAST_QUERY(ids, page)));
+    for (const p of batch) {
+      const chars = data?.[`m${p.id}`]?.characters;
+      addCast(p.work, chars?.edges);
+      if (chars?.pageInfo?.hasNextPage) next.push(p);
+    }
+    if ((i + 1) % 25 === 0) console.log(`  ${page} ページ目: ${Math.min((i + 1) * CAST_BATCH, open.length)} / ${open.length}`);
+  }
+  open = next;
 }
 
 // 声優はそのままに、各声優が演じたほかのアニメキャラを足す。新しい作品には、その声優のキャラだけが入る。
-const fixed = [...voiceActors.values()];
-if (VA_PAGES > 0) console.log(`声優ごとの出演作を取得します（${fixed.length} 人、最大 ${VA_PAGES} ページ）`);
+// お気に入りの少ない声優（端役が中心）の出演作は、ほかの声優の出演作とほぼ重なるので、`--va-min-favourites` で省ける。
+const fixed = [...voiceActors.values()].filter((va) => va.favourites >= VA_MIN_FAVOURITES);
+if (VA_PAGES > 0) console.log(`声優ごとの出演作を取得します（${fixed.length} / ${voiceActors.size} 人、最大 ${VA_PAGES} ページ）`);
 const before = characters.size;
-done = 0;
-for (const va of VA_PAGES > 0 ? fixed : []) {
-  for (let page = 1; page <= VA_PAGES; page++) {
-    const data = await call(STAFF_QUERY, { id: va.anilistId, page });
-    const media = data.Staff?.characterMedia;
-    for (const edge of media?.edges ?? []) {
-      const m = edge.node;
-      if (!m || m.type !== "ANIME" || m.isAdult || m.countryOfOrigin !== "JP") continue;
-      const work = addWork(m);
-      if (!work) continue;
-      addCast(
-        work,
-        (edge.characters ?? []).map((node) => ({ role: edge.characterRole, node, voiceActors: [{ id: va.anilistId }] })),
-      );
+let staffOpen = VA_PAGES > 0 ? fixed.map((va) => va.anilistId) : [];
+for (let page = 1; page <= VA_PAGES && staffOpen.length; page++) {
+  const next = [];
+  for (const [i, batch] of chunk(staffOpen, STAFF_BATCH).entries()) {
+    const data = (await call(STAFF_BATCH_QUERY(batch, page), {})) ?? (await oneByOne(batch, (ids) => STAFF_BATCH_QUERY(ids, page)));
+    for (const staffId of batch) {
+      const media = data?.[`s${staffId}`]?.characterMedia;
+      for (const edge of media?.edges ?? []) {
+        const m = edge.node;
+        if (!m || m.type !== "ANIME" || m.isAdult || m.countryOfOrigin !== "JP") continue;
+        const work = addWork(m);
+        if (!work) continue;
+        addCast(
+          work,
+          (edge.characters ?? []).map((node) => ({ role: edge.characterRole, node, voiceActors: [{ id: staffId }] })),
+        );
+      }
+      if (media?.pageInfo?.hasNextPage) next.push(staffId);
     }
-    if (!media?.pageInfo?.hasNextPage) break;
+    if ((i + 1) % 25 === 0) console.log(`  ${page} ページ目: ${Math.min((i + 1) * STAFF_BATCH, staffOpen.length)} / ${staffOpen.length}（キャラ +${characters.size - before}）`);
   }
-  if (++done % 100 === 0) console.log(`  ${done} / ${fixed.length}（キャラ +${characters.size - before}）`);
+  staffOpen = next;
 }
 
 // シーズンをまとめる。代表は一番早い（同じ年なら AniList の ID が小さい）シーズン。
